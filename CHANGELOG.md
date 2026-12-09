@@ -2,7 +2,11 @@
 
 All notable changes to `refactor-circus/stretch` are documented in this file.
 
-## [Unreleased](https://github.com/Refactor-Circus/Stretch/commits/main)
+## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.0.0...main)
+
+## [v1.0.0](https://github.com/Refactor-Circus/Stretch/releases/tag/v1.0.0) - 2026-12-09
+
+First release as `refactor-circus/stretch`.
 
 ### Added
 

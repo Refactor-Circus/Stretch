@@ -103,6 +103,9 @@
             "aliases": {
                 "Stretch": "RefactorCircus\\Stretch\\Facades\\Stretch"
             }
+        },
+        "branch-alias": {
+            "dev-main": "1.x-dev"
         }
     },
     "minimum-stability": "dev",
