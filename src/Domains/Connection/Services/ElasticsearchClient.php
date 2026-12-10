@@ -6,6 +6,7 @@ namespace RefactorCircus\Stretch\Domains\Connection\Services;
 
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
+use Error;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
@@ -926,6 +927,91 @@ class ElasticsearchClient implements ClientContract
             return $this->client->tasks()->get(['task_id' => $id])->asArray();
         } catch (Exception $exception) {
             throw new StretchException("Failed to get task '{$id}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+        }
+    }
+
+    public function esql(string $query, array $options = [], ?int $timeoutMs = null): array
+    {
+        $body = ['query' => $query] + $options;
+
+        try {
+            $this->logQuery(['esql' => $body]);
+
+            if ($timeoutMs === null) {
+                $response = $this->esqlQuery($body);
+            } else {
+                $response = $this->esqlAsyncQuery($body + [
+                    'wait_for_completion_timeout' => max(1, $timeoutMs).'ms',
+                    'keep_on_completion' => false,
+                ]);
+
+                if (($response['is_running'] ?? false) === true) {
+                    $this->cancelEsql($response);
+
+                    throw new StretchException("ES|QL query timed out after {$timeoutMs}ms and was cancelled");
+                }
+            }
+
+            $this->logSlowQuery(['esql' => $body], $response);
+
+            return $response;
+        } catch (StretchException $exception) {
+            throw $exception;
+        } catch (Exception|Error $exception) {
+            throw new StretchException("ES|QL query failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+        }
+    }
+
+    /**
+     * Send a synchronous ES|QL request.
+     *
+     * @param  array  $body  The request body
+     * @return array The response
+     */
+    protected function esqlQuery(array $body): array
+    {
+        return $this->client->esql()->query(['body' => $body])->asArray();
+    }
+
+    /**
+     * Send an async ES|QL request that waits `wait_for_completion_timeout`.
+     *
+     * @param  array  $body  The request body
+     * @return array The response; `is_running` is true when the query did not finish in time
+     */
+    protected function esqlAsyncQuery(array $body): array
+    {
+        return $this->client->esql()->asyncQuery(['body' => $body])->asArray();
+    }
+
+    /**
+     * Delete an async ES|QL query, which cancels it when it is still running.
+     *
+     * @param  string  $id  The async query id
+     */
+    protected function esqlAsyncDelete(string $id): void
+    {
+        $this->client->esql()->asyncQueryDelete(['id' => $id]);
+    }
+
+    /**
+     * Cancel a query that overran its timeout. A failure to cancel never
+     * hides the timeout itself.
+     *
+     * @param  array  $response  The async response of the running query
+     */
+    protected function cancelEsql(array $response): void
+    {
+        $id = $response['id'] ?? null;
+
+        if (! is_string($id) || $id === '') {
+            return;
+        }
+
+        try {
+            $this->esqlAsyncDelete($id);
+        } catch (Exception|Error $exception) {
+            $this->log('Failed to cancel ES|QL query:', ['id' => $id, 'error' => $exception->getMessage()]);
         }
     }
 

@@ -80,6 +80,7 @@ $results = Stretch::index('orders')
 | [Multi-Search](docs/multi-search.md) | Execute multiple queries in a single request |
 | [Caching](docs/caching.md) | Cache setup, TTL, stale-while-revalidate, cache stores |
 | [Index Management](docs/index-management.md) | Index/document CRUD, update-by-query, PIT, analyze/explain/termvectors, bulk, pipelines, inference, ML |
+| [ES\|QL](docs/esql.md) | Run ES\|QL queries, with parameters and a server-side timeout |
 | [Pagination](docs/pagination.md) | ElasticPaginator, deep paging with search_after + point-in-time, Scroll API |
 | [Synonyms](docs/synonyms.md) | Manage synonym sets and rules via the Synonyms API |
 

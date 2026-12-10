@@ -1,0 +1,5 @@
+id: 2026-12-09-1945-stretch-esql
+title: 'Stretch: run ES|QL queries'
+status: approved
+created: '2026-12-09 19:45'
+review_passes: 0   # approved without spec review, at the user's request to build straight through

@@ -4,6 +4,10 @@ All notable changes to `refactor-circus/stretch` are documented in this file.
 
 ## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.0.0...main)
 
+### Added
+
+- ES|QL: `esql()` on `Stretch` (and `ClientContract`) runs an ES|QL query and returns its `columns` and `values`. With a timeout in milliseconds the query runs through the async query API and is cancelled on the cluster when it overruns. Needs `elasticsearch/elasticsearch` 8.11 or later (8.13 for the timeout).
+
 ## [v1.0.0](https://github.com/Refactor-Circus/Stretch/releases/tag/v1.0.0) - 2026-12-09
 
 First release as `refactor-circus/stretch`.
