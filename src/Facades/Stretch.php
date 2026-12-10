@@ -62,6 +62,7 @@ use RefactorCircus\Stretch\Domains\Query\Contracts\QueryBuilderContract;
  * @method static array updateAliases(array $actions) Atomically apply a batch of alias actions
  * @method static array getTask(string $id) Get the status of an async task
  * @method static array fieldCaps(string $index, array $fields) Run a _field_caps request
+ * @method static array esql(string $query, array $options = [], ?int $timeoutMs = null) Run an ES|QL query
  *
  * @see \RefactorCircus\Stretch\Stretch
  */

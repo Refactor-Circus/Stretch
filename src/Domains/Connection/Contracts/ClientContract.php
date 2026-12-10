@@ -505,4 +505,22 @@ interface ClientContract
      * @throws StretchException If the operation fails
      */
     public function getTask(string $id): array;
+
+    // ── ES|QL ───────────────────────────────────────────────
+
+    /**
+     * Run an ES|QL query (`POST /_query`) and return its tabular result.
+     *
+     * ES|QL only reads: it has no command that writes documents or changes
+     * an index. With `$timeoutMs`, the query runs through the async query API
+     * and is cancelled on the cluster when it has not finished in time.
+     *
+     * @param  string  $query  The ES|QL query, e.g. `FROM orders | STATS total = SUM(amount) BY status`
+     * @param  array  $options  Further request body fields: `params`, `filter`, `locale`, `time_zone`, ...
+     * @param  int|null  $timeoutMs  Milliseconds the query may run; null waits for it to finish
+     * @return array The raw response: `columns` (name and type each) and `values` (one list per row)
+     *
+     * @throws StretchException If the query fails, times out, or the installed client has no ES|QL support
+     */
+    public function esql(string $query, array $options = [], ?int $timeoutMs = null): array;
 }

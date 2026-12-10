@@ -886,4 +886,30 @@ class Stretch
     {
         return $this->client->getTask($id);
     }
+
+    /**
+     * Run an ES|QL query and return its tabular result.
+     *
+     * ES|QL only reads. Pass `$timeoutMs` to have the query cancelled on the
+     * cluster when it has not finished in time.
+     *
+     * @param  string  $query  The ES|QL query
+     * @param  array  $options  Further request body fields: `params`, `filter`, `locale`, `time_zone`, ...
+     * @param  int|null  $timeoutMs  Milliseconds the query may run; null waits for it to finish
+     * @return array The raw response: `columns` (name and type each) and `values` (one list per row)
+     *
+     * @throws StretchException If the query fails or times out
+     *
+     * @example
+     * ```php
+     * $result = Stretch::esql('FROM orders | STATS total = SUM(amount) BY status | SORT total DESC');
+     *
+     * // Positional parameters, and at most five seconds
+     * $result = Stretch::esql('FROM orders | WHERE status == ? | LIMIT 10', ['params' => ['paid']], 5000);
+     * ```
+     */
+    public function esql(string $query, array $options = [], ?int $timeoutMs = null): array
+    {
+        return $this->client->esql($query, $options, $timeoutMs);
+    }
 }
