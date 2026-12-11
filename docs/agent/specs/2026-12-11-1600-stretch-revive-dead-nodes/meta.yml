@@ -1,0 +1,5 @@
+id: 2026-12-11-1600-stretch-revive-dead-nodes
+title: 'Stretch: revive dead nodes and name the error behind "No alive nodes"'
+status: approved
+created: '2026-12-11 16:00'
+review_passes: 0   # approved in conversation with the user, built straight through

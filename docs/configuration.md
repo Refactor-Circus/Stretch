@@ -90,6 +90,20 @@ ELASTICSEARCH_CONNECT_TIMEOUT=2
 ELASTICSEARCH_TIMEOUT=10
 ```
 
+### Retries and dead nodes
+
+After a network failure (a refused connection, a timeout), the client marks the node dead and retries. `retries` sets how many times, per connection; when omitted, the client retries once per host. A retried request is sent again whole, so on a connection with a long `timeout` a retry can double the wait: set `0` there.
+
+```env
+ELASTICSEARCH_RETRIES=0
+```
+
+A node marked dead comes back on the next request (`AlwaysResurrect`). The client is cached per connection for the life of the process, so without this a single timeout on a one-host connection (an Elastic Cloud endpoint) failed every later request in that worker with `No alive nodes`. When a request does run out of retries, the `StretchException` names the network error behind it:
+
+```
+Search failed: Exceeded maximum number of retries (1): cURL error 28: Operation timed out …
+```
+
 ## Multiple Connections
 
 Define additional connections in `config/stretch.php`:
@@ -211,6 +225,7 @@ See the [Caching](caching.md) documentation for full details.
 | `ELASTICSEARCH_SSL_VERIFICATION` | `true` | Verify SSL certificates |
 | `ELASTICSEARCH_CONNECT_TIMEOUT` | `null` | TCP connect timeout in seconds (client default when null) |
 | `ELASTICSEARCH_TIMEOUT` | `null` | Whole-request timeout in seconds (client default when null) |
+| `ELASTICSEARCH_RETRIES` | `null` | Retries after a network failure (one per host when null) |
 | `STRETCH_LOGGING_ENABLED` | `APP_DEBUG` | Enable logging |
 | `STRETCH_LOG_CHANNEL` | `null` | Log channel (`null` = app default) |
 | `STRETCH_LOG_QUERIES` | `APP_DEBUG` | Log all queries |

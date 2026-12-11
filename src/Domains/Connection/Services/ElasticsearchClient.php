@@ -6,11 +6,13 @@ namespace RefactorCircus\Stretch\Domains\Connection\Services;
 
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
+use Elastic\Transport\Exception\NoNodeAvailableException;
 use Error;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
 use RefactorCircus\Stretch\Exceptions\StretchException;
+use Throwable;
 
 /**
  * Wrapper around the official Elasticsearch PHP client.
@@ -49,7 +51,7 @@ class ElasticsearchClient implements ClientContract
 
             return $response;
         } catch (Exception $exception) {
-            throw new StretchException("Search failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Search failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -66,7 +68,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->index($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Index operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Index operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -83,7 +85,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->update($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Update operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Update operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -100,7 +102,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->delete($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Delete operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Delete operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -109,7 +111,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->deleteByQuery($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Delete by query failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Delete by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -126,7 +128,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->bulk($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Bulk operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Bulk operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -142,7 +144,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->get(['index' => '*'])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get indices: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get indices: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -159,7 +161,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->getMapping(['index' => $index])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get mapping for {$index}: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get mapping for {$index}: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -184,9 +186,9 @@ class ElasticsearchClient implements ClientContract
                 return false;
             }
 
-            throw new StretchException("Failed to check index '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to check index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         } catch (Exception $exception) {
-            throw new StretchException("Failed to check index '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to check index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -220,7 +222,7 @@ class ElasticsearchClient implements ClientContract
 
             return $this->client->indices()->create($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to create index '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to create index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -237,7 +239,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->delete(['index' => $index])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete index '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -253,7 +255,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->cluster()->health()->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get cluster health: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get cluster health: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -270,7 +272,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->get($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Get operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Get operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -293,7 +295,7 @@ class ElasticsearchClient implements ClientContract
 
             return $response;
         } catch (Exception $exception) {
-            throw new StretchException("Multi-search operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Multi-search operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -310,7 +312,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->count($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Count operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Count operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -327,7 +329,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->updateByQuery($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Update by query failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Update by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -348,7 +350,7 @@ class ElasticsearchClient implements ClientContract
                 'keep_alive' => $keepAlive,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to open point-in-time for '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to open point-in-time for '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -367,7 +369,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => ['id' => $id],
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to close point-in-time: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to close point-in-time: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -384,7 +386,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->analyze($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Analyze operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Analyze operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -401,7 +403,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->explain($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Explain operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Explain operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -418,7 +420,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->termvectors($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Term vectors operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Term vectors operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -435,7 +437,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->scroll($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Scroll operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Scroll operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -452,7 +454,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->clearScroll($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Clear scroll operation failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Clear scroll operation failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -476,7 +478,7 @@ class ElasticsearchClient implements ClientContract
 
             return $this->client->synonyms()->putSynonym($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put synonym set '{$id}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -496,7 +498,7 @@ class ElasticsearchClient implements ClientContract
 
             return $this->client->synonyms()->getSynonym($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get synonym set '{$id}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -513,7 +515,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->synonyms()->deleteSynonym(['id' => $id])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete synonym set '{$id}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -530,7 +532,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->synonyms()->getSynonymsSets($options)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get synonym sets: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get synonym sets: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -556,7 +558,7 @@ class ElasticsearchClient implements ClientContract
 
             return $this->client->synonyms()->putSynonymRule($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put synonym rule '{$ruleId}' in set '{$setId}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put synonym rule '{$ruleId}' in set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -577,7 +579,7 @@ class ElasticsearchClient implements ClientContract
                 'rule_id' => $ruleId,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get synonym rule '{$ruleId}' from set '{$setId}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get synonym rule '{$ruleId}' from set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -601,7 +603,7 @@ class ElasticsearchClient implements ClientContract
 
             return $this->client->synonyms()->deleteSynonymRule($params)->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete synonym rule '{$ruleId}' from set '{$setId}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete synonym rule '{$ruleId}' from set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -624,7 +626,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => $body,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put index template '$name': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -641,7 +643,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->getIndexTemplate(['name' => $name])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get index template '$name': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -662,9 +664,9 @@ class ElasticsearchClient implements ClientContract
                 return false;
             }
 
-            throw new StretchException("Failed to check index template '$name': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to check index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         } catch (Exception $exception) {
-            throw new StretchException("Failed to check index template '$name': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to check index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -689,7 +691,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->indices()->deleteIndexTemplate(['name' => $name])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete index template '$name': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -710,7 +712,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => $body,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put pipeline '$id': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -727,7 +729,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->ingest()->getPipeline(['id' => $id])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get pipeline '$id': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -744,7 +746,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->ingest()->deletePipeline(['id' => $id])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete pipeline '$id': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -756,7 +758,7 @@ class ElasticsearchClient implements ClientContract
                 'fields' => implode(',', $fields),
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to fetch field caps for '$index': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to fetch field caps for '$index': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -781,7 +783,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => $body,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put inference endpoint '$inferenceId': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -800,7 +802,7 @@ class ElasticsearchClient implements ClientContract
                 'inference_id' => $inferenceId,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get inference endpoint '$inferenceId': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -819,7 +821,7 @@ class ElasticsearchClient implements ClientContract
                 'inference_id' => $inferenceId,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to delete inference endpoint '$inferenceId': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to delete inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -840,7 +842,7 @@ class ElasticsearchClient implements ClientContract
                 'model_id' => $modelId,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get trained model stats for '$modelId': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get trained model stats for '$modelId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -863,7 +865,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => $mapping,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to put mapping for '{$index}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to put mapping for '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -890,7 +892,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => $body,
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to reindex '{$source}' → '{$dest}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to reindex '{$source}' → '{$dest}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -909,7 +911,7 @@ class ElasticsearchClient implements ClientContract
                 'body' => ['actions' => $actions],
             ])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to update aliases: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to update aliases: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -926,7 +928,7 @@ class ElasticsearchClient implements ClientContract
         try {
             return $this->client->tasks()->get(['task_id' => $id])->asArray();
         } catch (Exception $exception) {
-            throw new StretchException("Failed to get task '{$id}': {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("Failed to get task '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -958,7 +960,7 @@ class ElasticsearchClient implements ClientContract
         } catch (StretchException $exception) {
             throw $exception;
         } catch (Exception|Error $exception) {
-            throw new StretchException("ES|QL query failed: {$exception->getMessage()}", (int) $exception->getCode(), $exception);
+            throw new StretchException("ES|QL query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
     }
 
@@ -1061,5 +1063,21 @@ class ElasticsearchClient implements ClientContract
         if (config('stretch.logging.enabled')) {
             Log::channel(config('stretch.logging.channel'))->{$level}($message, $context);
         }
+    }
+
+    /**
+     * The failure's message, with the network error behind it when the
+     * transport ran out of retries: its own message ("Exceeded maximum number
+     * of retries") says nothing about why.
+     */
+    protected function reason(Throwable $exception): string
+    {
+        $previous = $exception->getPrevious();
+
+        if ($exception instanceof NoNodeAvailableException && $previous !== null) {
+            return "{$exception->getMessage()}: {$previous->getMessage()}";
+        }
+
+        return $exception->getMessage();
     }
 }
