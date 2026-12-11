@@ -39,6 +39,12 @@ return [
             // whole request.
             'connect_timeout' => env('ELASTICSEARCH_CONNECT_TIMEOUT'),
             'timeout' => env('ELASTICSEARCH_TIMEOUT'),
+
+            // Optional retries after a network failure (a timeout included).
+            // When null/omitted the client retries once per host. A retried
+            // request is sent again whole, so a connection with a long timeout
+            // may want 0.
+            'retries' => env('ELASTICSEARCH_RETRIES'),
         ],
     ],
 

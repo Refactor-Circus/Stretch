@@ -7,8 +7,11 @@ namespace RefactorCircus\Stretch\Domains\Connection\Services;
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\ClientBuilder;
 use Elastic\Elasticsearch\Exception\ConfigException;
+use Elastic\Transport\NodePool\Selector\RoundRobin;
+use Elastic\Transport\NodePool\SimpleNodePool;
 use Illuminate\Contracts\Foundation\Application;
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
+use RefactorCircus\Stretch\Domains\Connection\Support\AlwaysResurrect;
 
 /**
  * ElasticsearchManager manages multiple Elasticsearch connections.
@@ -125,11 +128,25 @@ class ElasticsearchManager
             $clientBuilder->setHttpClientOptions($httpOptions);
         }
 
+        // A node marked dead after a network failure comes back on the next
+        // request instead of failing every later one with "No alive nodes".
+        $clientBuilder->setNodePool(new SimpleNodePool(new RoundRobin, new AlwaysResurrect));
+
         if (config('stretch.logging.enabled')) {
             $clientBuilder->setLogger($this->app['log']);
         }
 
-        return $clientBuilder->build();
+        $client = $clientBuilder->build();
+
+        // Retries after a network failure, only when the connection declares
+        // them: the client otherwise retries once per host. A request that
+        // timed out is sent again whole, so a long-timeout write connection may
+        // want 0. Set on the transport, because the builder reads 0 as unset.
+        if (isset($config['retries']) && $config['retries'] !== '') {
+            $client->getTransport()->setRetries(max(0, (int) $config['retries']));
+        }
+
+        return $client;
     }
 
     /**
