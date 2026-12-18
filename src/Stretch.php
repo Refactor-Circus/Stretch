@@ -794,6 +794,26 @@ class Stretch
         return $this->client->deleteInferenceEndpoint($inferenceId);
     }
 
+    /**
+     * Run an inference endpoint once, e.g. to embed text or warm the endpoint.
+     *
+     * @param  string  $inferenceId  The inference endpoint ID
+     * @param  string|list<string>  $input  The text (or texts) to run inference on
+     * @param  string|null  $taskType  The endpoint's task type; null lets Elasticsearch resolve it
+     * @param  array  $body  Further body fields: `query`, `input_type`, `task_settings`
+     * @param  string|null  $timeout  How long to wait (e.g. '30s')
+     * @return array The inference response
+     *
+     * @example
+     * ```php
+     * Stretch::inference('my-embeddings', ['warm up'], timeout: '120s');
+     * ```
+     */
+    public function inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null): array
+    {
+        return $this->client->inference($inferenceId, $input, $taskType, $body, $timeout);
+    }
+
     // ── ML / Trained Models ─────────────────────────────────
 
     /**
@@ -872,6 +892,17 @@ class Stretch
     public function updateAliases(array $actions): array
     {
         return $this->client->updateAliases($actions);
+    }
+
+    /**
+     * The concrete indices an alias points at; [] when the alias does not exist.
+     *
+     * @param  string  $alias  The alias name
+     * @return list<string> The index names
+     */
+    public function aliasTargets(string $alias): array
+    {
+        return $this->client->aliasTargets($alias);
     }
 
     /**

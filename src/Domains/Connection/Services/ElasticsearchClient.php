@@ -825,6 +825,37 @@ class ElasticsearchClient implements ClientContract
         }
     }
 
+    /**
+     * Run an inference endpoint once.
+     *
+     * @param  string  $inferenceId  The inference endpoint ID
+     * @param  string|list<string>  $input  The text (or texts) to run inference on
+     * @param  string|null  $taskType  The endpoint's task type; null lets Elasticsearch resolve it
+     * @param  array  $body  Further body fields: `query`, `input_type`, `task_settings`
+     * @param  string|null  $timeout  How long to wait (e.g. '30s')
+     * @return array The inference response
+     *
+     * @throws StretchException If the operation fails
+     */
+    public function inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null): array
+    {
+        $params = ['inference_id' => $inferenceId, 'body' => ['input' => $input] + $body];
+
+        if ($taskType !== null) {
+            $params['task_type'] = $taskType;
+        }
+
+        if ($timeout !== null) {
+            $params['timeout'] = $timeout;
+        }
+
+        try {
+            return $this->client->inference()->inference($params)->asArray();
+        } catch (Exception $exception) {
+            throw new StretchException("Failed to run inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+        }
+    }
+
     // ── ML / Trained Models ─────────────────────────────────
 
     /**
@@ -913,6 +944,34 @@ class ElasticsearchClient implements ClientContract
         } catch (Exception $exception) {
             throw new StretchException("Failed to update aliases: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
         }
+    }
+
+    /**
+     * The concrete indices an alias points at.
+     *
+     * Only a 404 means "the alias does not exist"; any other failure is
+     * rethrown as a StretchException.
+     *
+     * @param  string  $alias  The alias name
+     * @return list<string> The index names; [] when the alias does not exist
+     *
+     * @throws StretchException If the lookup fails for a reason other than a 404
+     */
+    public function aliasTargets(string $alias): array
+    {
+        try {
+            $response = $this->client->indices()->getAlias(['name' => $alias])->asArray();
+        } catch (ClientResponseException $exception) {
+            if ($exception->getCode() === 404) {
+                return [];
+            }
+
+            throw new StretchException("Failed to get the targets of alias '{$alias}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+        } catch (Exception $exception) {
+            throw new StretchException("Failed to get the targets of alias '{$alias}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+        }
+
+        return array_values(array_filter(array_keys($response), is_string(...)));
     }
 
     /**

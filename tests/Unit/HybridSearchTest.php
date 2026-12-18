@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use RefactorCircus\Stretch\Domains\Query\Builders\ElasticsearchQueryBuilder;
+use RefactorCircus\Stretch\Domains\Query\Exceptions\InvalidRetrieverException;
 
 it('can build a pure kNN search', function () {
     $builder = new ElasticsearchQueryBuilder;
@@ -254,5 +255,5 @@ it('throws when building a retriever with no sub-retriever set', function () {
 
     expect(fn () => $builder->retriever(function ($r) {
         // never call standard/knn/rrf
-    }))->toThrow(RuntimeException::class);
+    }))->toThrow(InvalidRetrieverException::class);
 });
