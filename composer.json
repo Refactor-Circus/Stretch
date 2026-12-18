@@ -39,6 +39,8 @@
         "phpstan/phpstan-deprecation-rules": "^2.0.5",
         "phpstan/phpstan-mockery": "^2.0",
         "phpstan/phpstan-phpunit": "^2.1.1",
+        "refactor-circus/ringside": "dev-main",
+        "refactor-circus/standards": "dev-main",
         "spatie/laravel-ray": "^1.43.9"
     },
     "autoload": {
@@ -92,7 +94,8 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
-            "phpstan/extension-installer": true
+            "phpstan/extension-installer": true,
+            "refactor-circus/ringside": true
         }
     },
     "extra": {
@@ -109,5 +112,15 @@
         }
     },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Ringside.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Standards.git"
+        }
+    ]
 }
