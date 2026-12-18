@@ -18,6 +18,10 @@ To be released as v1.2.0, a minor release: hybrid-search retrievers and inferenc
 - `RetrieverBuilder` is `final`, and `build()` with no retriever set throws `InvalidRetrieverException` (a `StretchException`) instead of `RuntimeException`. `rrf()` now rejects an empty retriever list.
 - `dev-main` is now aliased to `1.2.x-dev`, so `^1.2` constraints resolve `main`.
 
+### Breaking
+
+- `ClientContract` gains two methods, `inference()` and `aliasTargets()`. A custom class that implements `ClientContract` (a fake or a decorator, for example) no longer satisfies the interface until it adds both. Code that only calls `Stretch` or the facade is unaffected.
+
 ### Fixed
 
 - A node marked dead after a network failure (a timeout included) now comes back on the next request. Before, the client never revived it, and because clients are cached per connection for the life of the process, one slow request on a one-host connection (an Elastic Cloud endpoint) failed every later request in that worker with `No alive nodes. All the 1 nodes seem to be down.`
