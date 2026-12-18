@@ -12,3 +12,6 @@ standards:
 # No pint.json in this package; keep its own formatting.
 pint:
   allow_diff: true
+build:
+  worktree:
+    setup: 'composer local:update'
