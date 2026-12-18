@@ -25,5 +25,5 @@ depends on: 1, 2
 files: docs/hybrid-search.md, docs/index-management.md, CLAUDE.md, CHANGELOG.md
 criteria: 1, 5, 6, 10, 12
 
-- [ ] 3.1 Document weighted rrf, linear, reranker and filter in docs/hybrid-search.md; inference and alias targets in docs/index-management.md; CLAUDE.md summary; CHANGELOG Unreleased
-- [ ] 3.2 Run vendor/bin/pest; all green
+- [x] 3.1 Document weighted rrf, linear, reranker and filter in docs/hybrid-search.md; inference and alias targets in docs/index-management.md; CLAUDE.md summary; CHANGELOG Unreleased
+- [x] 3.2 Run vendor/bin/pest; all green
