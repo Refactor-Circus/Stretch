@@ -36,6 +36,12 @@ jobs:
       - name: Select Laravel ${{ matrix.laravel }}
         run: composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
 
+      # Ringside and the shared standards are dev tooling that needs PHP 8.5;
+      # the tests don't use them, so older PHP runs install without them.
+      - name: Drop PHP 8.5-only dev tooling
+        if: matrix.php != '8.5'
+        run: composer remove --dev refactor-circus/ringside refactor-circus/standards --no-update --no-interaction
+
       - name: Install dependencies
         uses: ramsey/composer-install@v3
 
