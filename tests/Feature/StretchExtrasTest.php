@@ -87,3 +87,30 @@ it('retrieves term vectors for a document', function () {
 
     (new Stretch($mockClient))->termvectors('posts', '1', ['title'], ['term_statistics' => true]);
 });
+
+it('runs an inference endpoint through the client', function () {
+    $mockClient = m::mock(ClientContract::class);
+    $mockClient->shouldReceive('inference')
+        ->once()
+        ->with('my-embeddings', ['warm'], 'text_embedding', ['input_type' => 'SEARCH'], '60s')
+        ->andReturn(['text_embedding' => []]);
+
+    $result = (new Stretch($mockClient))->inference('my-embeddings', ['warm'], 'text_embedding', ['input_type' => 'SEARCH'], '60s');
+
+    expect($result)->toBe(['text_embedding' => []]);
+});
+
+it('reads alias targets through the client', function () {
+    $mockClient = m::mock(ClientContract::class);
+    $mockClient->shouldReceive('aliasTargets')->once()->with('docs')->andReturn(['docs_v2']);
+
+    expect((new Stretch($mockClient))->aliasTargets('docs'))->toBe(['docs_v2']);
+});
+
+it('documents the new client methods on the facade', function () {
+    $docblock = (new ReflectionClass(RefactorCircus\Stretch\Facades\Stretch::class))->getDocComment();
+
+    expect($docblock)
+        ->toContain('@method static array inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null)')
+        ->toContain('@method static array aliasTargets(string $alias)');
+});

@@ -2,17 +2,36 @@
 
 All notable changes to `refactor-circus/stretch` are documented in this file.
 
-## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.0.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.1.0...main)
+
+To be released as v1.2.0, a minor release: hybrid-search retrievers and inference.
 
 ### Added
 
-- ES|QL: `esql()` on `Stretch` (and `ClientContract`) runs an ES|QL query and returns its `columns` and `values`. With a timeout in milliseconds the query runs through the async query API and is cancelled on the cluster when it overruns. Needs `elasticsearch/elasticsearch` 8.11 or later (8.13 for the timeout).
+- Retrievers: `linear()` (weighted sum with a `Normalizer`: `none`, `minmax`, `l2_norm`), `textSimilarityReranker()` (semantic reranking of any retriever), weighted `rrf()` entries through `weighted()` (Elasticsearch 9.2+), and `filter:` on `rrf()`, `linear()` and `textSimilarityReranker()`, as a query array or a callback.
+- `inference()` on `Stretch` (and `ClientContract`) runs an inference endpoint once, e.g. to warm it before a write.
+- `aliasTargets()` on `Stretch` (and `ClientContract`) lists the concrete indices an alias points at, `[]` when it does not exist.
 - Connections take an optional `retries` (`ELASTICSEARCH_RETRIES`): how many times a request is retried after a network failure. Omitted, the client still retries once per host.
+
+### Changed
+
+- `RetrieverBuilder` is `final`, and `build()` with no retriever set throws `InvalidRetrieverException` (a `StretchException`) instead of `RuntimeException`. `rrf()` now rejects an empty retriever list.
+- `dev-main` is now aliased to `1.2.x-dev`, so `^1.2` constraints resolve `main`.
+
+### Breaking
+
+- `ClientContract` gains two methods, `inference()` and `aliasTargets()`. A custom class that implements `ClientContract` (a fake or a decorator, for example) no longer satisfies the interface until it adds both. Code that only calls `Stretch` or the facade is unaffected.
 
 ### Fixed
 
 - A node marked dead after a network failure (a timeout included) now comes back on the next request. Before, the client never revived it, and because clients are cached per connection for the life of the process, one slow request on a one-host connection (an Elastic Cloud endpoint) failed every later request in that worker with `No alive nodes. All the 1 nodes seem to be down.`
 - A request that runs out of retries now names the network error behind it (`Exceeded maximum number of retries (1): cURL error 28: …`) instead of `No alive nodes`.
+
+## [v1.1.0](https://github.com/Refactor-Circus/Stretch/compare/v1.0.0...v1.1.0) - 2026-12-10
+
+### Added
+
+- ES|QL: `esql()` on `Stretch` (and `ClientContract`) runs an ES|QL query and returns its `columns` and `values`. With a timeout in milliseconds the query runs through the async query API and is cancelled on the cluster when it overruns. Needs `elasticsearch/elasticsearch` 8.11 or later (8.13 for the timeout).
 
 ## [v1.0.0](https://github.com/Refactor-Circus/Stretch/releases/tag/v1.0.0) - 2026-12-09
 
@@ -25,7 +44,7 @@ First release as `refactor-circus/stretch`.
 ### Breaking
 
 - Moved to the Refactor Circus organisation: the package is now `refactor-circus/stretch` with the PHP namespace `RefactorCircus\Stretch` (it was `jayi/stretch` and `JayI\Stretch`). Update `composer.json` requirements and `use` statements. Old class names are not kept as aliases, so stored values written under them - polymorphic `*_type` columns, audit subjects, Pennant feature names - need updating to the new names.
-Source code is reorganised into domain modules under `src/Domains/{Connection,Query,Aggregation}`, mirroring the mono domain-module standard. Classes moved namespace; there are no aliases for the old names. `RefactorCircus\Stretch\Stretch`, `RefactorCircus\Stretch\Facades\Stretch`, `RefactorCircus\Stretch\Exceptions\StretchException` and `RefactorCircus\Stretch\StretchServiceProvider` are unchanged, as are the config file, its keys, and the `stretch` / `elasticsearch.manager` container bindings.
+Source code is reorganised into domain modules under `src/Domains/{Connection,Query,Aggregation}`, mirroring the legacy app domain-module standard. Classes moved namespace; there are no aliases for the old names. `RefactorCircus\Stretch\Stretch`, `RefactorCircus\Stretch\Facades\Stretch`, `RefactorCircus\Stretch\Exceptions\StretchException` and `RefactorCircus\Stretch\StretchServiceProvider` are unchanged, as are the config file, its keys, and the `stretch` / `elasticsearch.manager` container bindings.
 
 | Old class | New class |
 |-----------|-----------|

@@ -334,6 +334,23 @@ $endpoint = Stretch::getInferenceEndpoint('product-embeddings');
 Stretch::deleteInferenceEndpoint('product-embeddings');
 ```
 
+### Run an Inference Endpoint
+
+`inference()` runs the endpoint once (`POST _inference/[{task_type}/]{inference_id}`). Useful to embed text, or to warm an endpoint whose deployment scales to zero before a bulk write:
+
+```php
+$embeddings = Stretch::inference('product-embeddings', ['red running shoe']);
+
+// Typed path, a timeout, and extra body fields (query for rerank, input_type, task_settings)
+Stretch::inference('my-rerank', ['first passage', 'second passage'],
+    taskType: 'rerank',
+    body: ['query' => 'running shoe'],
+    timeout: '120s',
+);
+```
+
+Failures throw `StretchException` with the HTTP status as the code.
+
 ## Trained Model Stats
 
 Check the deployment status of a trained ML model:
@@ -347,6 +364,21 @@ $state = $deployment['allocation_status']['state'] ?? 'unknown';
 ```
 
 This is useful for polling model readiness after deploying an inference endpoint.
+
+## Aliases
+
+```php
+// Swap an alias atomically
+Stretch::updateAliases([
+    ['remove' => ['index' => 'posts_v1', 'alias' => 'posts']],
+    ['add' => ['index' => 'posts_v2', 'alias' => 'posts']],
+]);
+
+// Which concrete indices does it point at? [] when the alias does not exist.
+Stretch::aliasTargets('posts'); // ['posts_v2']
+```
+
+`aliasTargets()` maps only a 404 to `[]`; any other failure throws `StretchException`.
 
 ## Using Named Connections
 

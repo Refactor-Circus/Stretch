@@ -56,10 +56,12 @@ use RefactorCircus\Stretch\Domains\Query\Contracts\QueryBuilderContract;
  * @method static array putInferenceEndpoint(string $inferenceId, string $taskType, array $body) Create or update an inference endpoint
  * @method static array getInferenceEndpoint(string $inferenceId) Get an inference endpoint by ID
  * @method static array deleteInferenceEndpoint(string $inferenceId) Delete an inference endpoint
+ * @method static array inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null) Run an inference endpoint once
  * @method static array getTrainedModelStats(string $modelId) Get stats for a trained ML model
  * @method static array putMapping(string $index, array $mapping) Update the mapping of an existing index
  * @method static array reindex(string $source, string $dest, array $options = []) Copy documents between indices via _reindex
  * @method static array updateAliases(array $actions) Atomically apply a batch of alias actions
+ * @method static array aliasTargets(string $alias) The concrete indices an alias points at ([] when missing)
  * @method static array getTask(string $id) Get the status of an async task
  * @method static array fieldCaps(string $index, array $fields) Run a _field_caps request
  * @method static array esql(string $query, array $options = [], ?int $timeoutMs = null) Run an ES|QL query

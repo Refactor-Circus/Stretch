@@ -136,8 +136,84 @@ $results = Stretch::index('posts')
 
 RRF parameters:
 
-- `rankWindowSize` — how many documents to pull from each sub-retriever before fusing (default: 100)
-- `rankConstant` — the `k` constant in the RRF formula `1 / (k + rank)` (default: 60)
+- `rankWindowSize` — how many documents to pull from each sub-retriever before fusing (Elasticsearch default: 10; must be at least `size`)
+- `rankConstant` — the `k` constant in the RRF formula `1 / (k + rank)` (Elasticsearch default: 60)
+- `filter` — a query (or list of queries) applied to every sub-retriever, or a callback building one (see [Filtering Compound Retrievers](#filtering-compound-retrievers))
+- `options` — any other key, merged into the clause
+
+### Weighted RRF (Elasticsearch 9.2+)
+
+Wrap a sub-retriever with `weighted()` to change how much it counts. Bare clauses and weighted entries can be mixed; a bare clause has weight 1.0. A weight must not be negative.
+
+```php
+Stretch::index('posts')
+    ->retriever(function ($r) use ($queryVector) {
+        $r->rrf([
+            $r->weighted($r->standard(fn ($q) => $q->match('title', 'Laravel')), 2.0),
+            $r->knn('title_vector', $queryVector, k: 10),
+        ]);
+    })
+    ->execute();
+```
+
+`rrf()` throws `InvalidRetrieverException` for an empty list, and for a weighted entry carrying a normalizer (only `linear()` normalizes).
+
+### Linear Retriever
+
+`linear()` sums the sub-retrievers' scores, each multiplied by its weight after an optional normalization. Use it when you want explicit control of each side's contribution. Every entry is sent as `{retriever, weight, normalizer}`; a bare clause gets weight 1.0.
+
+```php
+use RefactorCircus\Stretch\Domains\Query\Enums\Normalizer;
+
+Stretch::index('posts')
+    ->retriever(function ($r) use ($queryVector) {
+        $r->linear([
+            $r->weighted($r->standard(fn ($q) => $q->match('title', 'Laravel')), 0.3),
+            $r->weighted($r->knn('title_vector', $queryVector, k: 10), 0.7),
+        ], normalizer: Normalizer::MinMax, rankWindowSize: 50);
+    })
+    ->execute();
+```
+
+- `Normalizer::None`, `Normalizer::MinMax`, `Normalizer::L2Norm` (9.1+). Map a config value in with `Normalizer::from('minmax')`.
+- The top-level `normalizer` is the default for entries that set none (9.2+); a per-entry normalizer is passed as `weighted($clause, 0.7, Normalizer::L2Norm)`.
+
+### Semantic Reranking
+
+`textSimilarityReranker()` takes any retriever (standard, knn, rrf, linear) and reranks its top `rankWindowSize` documents with a rerank inference endpoint, comparing `field` with `inferenceText`:
+
+```php
+Stretch::index('docs')
+    ->retriever(function ($r) use ($query) {
+        $r->textSimilarityReranker(
+            $r->rrf([
+                $r->standard(fn ($q) => $q->match('passage', $query)),
+                $r->standard(fn ($q) => $q->semantic('passage_semantic', $query)),
+            ]),
+            field: 'passage',
+            inferenceText: $query,
+            inferenceId: 'my-rerank',   // omitted: .rerank-v1-elasticsearch
+            rankWindowSize: 50,
+            minScore: 0.2,
+        );
+    })
+    ->execute();
+```
+
+The outer call runs last, so it becomes the request's retriever. Further keys (`allow_rerank_failures`, `chunk_rescorer`) go in `options`.
+
+### Filtering Compound Retrievers
+
+`rrf()`, `linear()` and `textSimilarityReranker()` take `filter:`, applied to every sub-retriever so lexical and semantic candidates are pre-filtered alike. Pass a query array (or a list of them), or a callback that builds one; a callback that adds nothing sends no filter.
+
+```php
+$r->rrf([$lexical, $semantic], filter: [
+    ['term' => ['collection' => 'manuals']],
+    ['term' => ['locale' => 'en']],
+]);
+
+$r->linear([$lexical, $semantic], filter: fn ($q) => $q->term('collection', 'manuals'));
+```
 
 ### Standard Retriever
 
@@ -209,7 +285,8 @@ Stretch::index('posts')
 |----------|---------------------|
 | Simple keyword + vector blend, known score scales | Top-level `knn()` + `match()` with `boost` tuning |
 | Merging heterogeneous retrievers (BM25 + multiple vectors) | `retriever()` + `rrf()` |
-| You need to tune how much each side contributes | `knn()` + `boost`, or `rrf()` with different `rank_window_size` |
+| You need to tune how much each side contributes | `rrf()` with `weighted()` entries (9.2+), or `linear()` with a normalizer |
+| Reorder the top results with a cross-encoder | `textSimilarityReranker()` around any retriever |
 | Elasticsearch < 8.14 | Top-level `knn()` only (retrievers unavailable) |
 
 ## Index Mapping Reminder

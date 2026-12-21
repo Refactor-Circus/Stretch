@@ -444,6 +444,21 @@ interface ClientContract
      */
     public function deleteInferenceEndpoint(string $inferenceId): array;
 
+    /**
+     * Run an inference endpoint once (`POST _inference/[{task_type}/]{inference_id}`),
+     * e.g. to embed text or to warm an endpoint whose deployment scales to zero.
+     *
+     * @param  string  $inferenceId  The inference endpoint ID
+     * @param  string|list<string>  $input  The text (or texts) to run inference on
+     * @param  string|null  $taskType  The endpoint's task type (e.g. 'text_embedding'); null lets Elasticsearch resolve it
+     * @param  array  $body  Further body fields: `query` (rerank), `input_type`, `task_settings`
+     * @param  string|null  $timeout  How long to wait (e.g. '30s'); null uses the Elasticsearch default
+     * @return array The inference response (shape depends on the task type)
+     *
+     * @throws StretchException If the operation fails
+     */
+    public function inference(string $inferenceId, string|array $input, ?string $taskType = null, array $body = [], ?string $timeout = null): array;
+
     // ── ML / Trained Models ─────────────────────────────────
 
     /**
@@ -495,6 +510,16 @@ interface ClientContract
      * @throws StretchException If the operation fails
      */
     public function updateAliases(array $actions): array;
+
+    /**
+     * The concrete indices an alias points at (`GET _alias/{name}`).
+     *
+     * @param  string  $alias  The alias name
+     * @return list<string> The index names; [] when the alias does not exist
+     *
+     * @throws StretchException If the lookup fails for a reason other than a 404
+     */
+    public function aliasTargets(string $alias): array;
 
     /**
      * Get the status of an async task (e.g. a long-running _reindex).

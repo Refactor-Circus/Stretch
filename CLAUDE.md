@@ -17,7 +17,7 @@ Stretch is a Laravel package providing a fluent query builder for Elasticsearch.
 
 ### Layout
 
-Code is grouped into domain modules under `src/Domains/{Domain}/` (namespace `RefactorCircus\Stretch\Domains\{Domain}`), mirroring the mono domain-module standard:
+Code is grouped into domain modules under `src/Domains/{Domain}/` (namespace `RefactorCircus\Stretch\Domains\{Domain}`), mirroring the legacy app domain-module standard:
 
 - **`Connection`** - `ConnectionServiceProvider`, `Services/ElasticsearchManager` (named connections), `Services/ElasticsearchClient` (wraps the native client), `Contracts/ClientContract`, `Concerns/SwitchesConnections`.
 - **`Query`** - `QueryServiceProvider`, `Builders/` (query, bool, range, function score, span, suggest, retriever, multi, scroll), `Contracts/` (query/bool/range/multi builder contracts), `Concerns/` (`IsCacheable`, `TracksLastQuery`), `Support/ElasticPaginator`.
@@ -33,7 +33,7 @@ Code is grouped into domain modules under `src/Domains/{Domain}/` (namespace `Re
 - **`BoolQueryBuilder`** (`src/Domains/Query/Builders/BoolQueryBuilder.php`) - Handles bool queries with must/should/filter/mustNot clauses and boost.
 - **`AggregationBuilder`** (`src/Domains/Aggregation/Builders/AggregationBuilder.php`) - Builds aggregations (terms, date histogram, range, stats, metrics) with sub-aggregation support and a `raw()` escape hatch.
 - **`RangeQueryBuilder`** (`src/Domains/Query/Builders/RangeQueryBuilder.php`) - Chainable range query methods (gt/gte/lt/lte).
-- **`RetrieverBuilder`** (`src/Domains/Query/Builders/RetrieverBuilder.php`) - Composes hybrid search pipelines (standard + kNN + RRF) for ES 8.14+.
+- **`RetrieverBuilder`** (`src/Domains/Query/Builders/RetrieverBuilder.php`) - Composes hybrid search pipelines for ES 8.14+: `standard()`, `knn()`, `rrf()` (weighted entries via `weighted()`, 9.2+), `linear()` (with a `Normalizer` enum), `textSimilarityReranker()`; compound retrievers take `filter:` (array or callback). Misuse throws `InvalidRetrieverException`.
 - **`ElasticPaginator`** (`src/Domains/Query/Support/ElasticPaginator.php`) - Extends Laravel's `LengthAwarePaginator` for Elasticsearch results. Use `ElasticPaginator::fromResponse()` to create from query results.
 
 ### Service Registration
@@ -66,7 +66,7 @@ The query builder uses a builder pattern with internal arrays (`$query`, `$aggre
 - `span()` - Positional/proximity queries via SpanQueryBuilder (spanTerm/spanNear/spanOr/spanNot/spanFirst/spanWithin/spanContaining/spanMulti)
 - `percolate()` - Reverse search: match a document against stored queries (alerting)
 - `knn()` - k-nearest-neighbor vector search (supports both literal vectors and `query_vector_builder` for server-side embeddings)
-- `retriever()` - Modern ES 8.14+ retriever API (standard, kNN, RRF)
+- `retriever()` - Modern ES 8.14+ retriever API (standard, kNN, RRF, linear, text similarity reranker)
 - `filter()` - Filter context (no scoring, cached)
 - `postFilter()` - Applied after aggregations; narrows hits without affecting aggregation buckets (faceted search)
 - `delete()` - Executes a `_delete_by_query` using the built query instead of searching; returns ES delete response
@@ -218,7 +218,10 @@ Stretch::putInferenceEndpoint('my-embeddings', 'text_embedding', [
 ]);
 Stretch::getInferenceEndpoint('my-embeddings');
 Stretch::deleteInferenceEndpoint('my-embeddings');
+Stretch::inference('my-embeddings', ['warm up'], timeout: '120s'); // run it once
 ```
+
+`Stretch::aliasTargets('posts')` lists the indices an alias points at (`[]` when missing).
 
 ### ML / Trained Models
 
@@ -260,4 +263,5 @@ The `config/stretch.php` file includes:
 - Specs, product docs and local standards live in `docs/agent/`. Shared standards come from `vendor/` through `docs/agent/standards.index.yml`; read the matching standards before changing code.
 - Workflow: `/ring-master-shape-spec` → `/ring-master-write-spec` → `/ring-master-create-tasks` → `/ring-master-implement` → `/ring-master-verify-spec`.
 - Done means `composer test` passes. When work must break a standard, add a row to `docs/agent/standards-feedback.md`.
+- Keep this checkout on `main`: other packages' jobs build against it. Never switch branches, commit or stash here; do any change that is not a factory job (which makes its own) in a worktree beside the package: `git worktree add ../<Package>--<slug> -b <branch> origin/main`, removed once it is merged.
 <!-- ring-master:end -->
