@@ -38,8 +38,7 @@
  * are gitignored; the committed composer.json (VCS-based) is what CI
  * installs. Regenerate the local manifest rather than copy it: one written
  * before a repository joined composer.json cannot resolve the packages that
- * need it (ring-master.yml sets job worktrees up with `composer local:update`
- * for that reason).
+ * need it, so set a new worktree up with `composer local:update`.
  */
 $root = dirname(__DIR__);
 
