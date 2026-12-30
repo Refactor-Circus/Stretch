@@ -2,7 +2,16 @@
 
 All notable changes to `refactor-circus/stretch` are documented in this file.
 
-## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.2.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.2.1...main)
+
+## [v1.2.1](https://github.com/Refactor-Circus/Stretch/compare/v1.2.0...v1.2.1) - 2026-12-30
+
+Released as v1.2.1, a patch release with no change for consumers.
+
+### Changed
+
+- Development tooling: the agent workflow plugin and its shared standards package are no longer dev dependencies (`require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks), and `AGENTS.md` points only at the package's own standards in `docs/agent/`.
+- The old agent spec records under `docs/agent/specs/` are removed; git history keeps them.
 
 ## [v1.2.0](https://github.com/Refactor-Circus/Stretch/compare/v1.1.0...v1.2.0) - 2026-12-21
 
