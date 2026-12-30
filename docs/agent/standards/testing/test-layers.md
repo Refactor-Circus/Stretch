@@ -6,7 +6,6 @@ tags:
   - layers
   - testbench
 kind: architectural
-overrides: refactor-circus/standards
 reviewed_hash: 1cf688063fa0
 ---
 # Test Layers

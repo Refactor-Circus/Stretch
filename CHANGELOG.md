@@ -2,9 +2,15 @@
 
 All notable changes to `refactor-circus/stretch` are documented in this file.
 
-## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.1.0...main)
+## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.2.0...main)
 
-To be released as v1.2.0, a minor release: hybrid-search retrievers and inference.
+### Changed
+
+- Development no longer uses Ringside, Ring Master or the shared `refactor-circus/standards` package: they are gone from `require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks, along with `ring-master.yml`. `AGENTS.md` keeps the workflow rules and points only at this package's own standards in `docs/agent/`.
+
+## [v1.2.0](https://github.com/Refactor-Circus/Stretch/compare/v1.1.0...v1.2.0) - 2026-12-21
+
+Released as v1.2.0, a minor release: hybrid-search retrievers and inference.
 
 ### Added
 
