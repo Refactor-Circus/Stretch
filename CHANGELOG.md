@@ -4,6 +4,10 @@ All notable changes to `refactor-circus/stretch` are documented in this file.
 
 ## [Unreleased](https://github.com/Refactor-Circus/Stretch/compare/v1.2.1...main)
 
+### Added
+
+- With Keystone 4.1 installed, each change to the cluster fires starting, finished and failed action events. Keen records them behind the `stretch.keen` feature (`STRETCH_AUDIT_ENABLED`) and Spotlight tracks them behind `stretch.spotlight` (`STRETCH_SPOTLIGHT_ENABLED`), both on by default. Stretch requires none of the three, and nothing changes without them.
+
 ## [v1.2.1](https://github.com/Refactor-Circus/Stretch/compare/v1.2.0...v1.2.1) - 2026-12-30
 
 Released as v1.2.1, a patch release with no change for consumers.

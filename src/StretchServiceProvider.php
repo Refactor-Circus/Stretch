@@ -6,6 +6,7 @@ namespace RefactorCircus\Stretch;
 
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
 use RefactorCircus\Stretch\Domains\DomainServiceProvider;
+use RefactorCircus\Stretch\Support\Suite;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
@@ -42,6 +43,8 @@ class StretchServiceProvider extends PackageServiceProvider
     {
         $this->app->register(DomainServiceProvider::class);
         $this->registerStretch();
+
+        Suite::register($this->app);
     }
 
     /**

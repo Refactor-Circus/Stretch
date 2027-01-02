@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use RefactorCircus\Stretch\Domains\Connection\Events\ClusterChangedActionEvent;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -107,5 +109,39 @@ return [
         'ttl' => env('STRETCH_CACHE_TTL', [300, 600]),
         'prefix' => env('STRETCH_CACHE_PREFIX', 'stretch:'),
         'store' => env('STRETCH_CACHE_STORE', env('CACHE_STORE', 'database')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auditing and Analytics
+    |--------------------------------------------------------------------------
+    |
+    | Changes to the cluster, such as creating an index or moving an alias,
+    | fire action events. Searches and single document writes do not.
+    | Both need refactor-circus/keystone 4.1 or later, and do nothing without
+    | the package they are for.
+    |
+    | audit.enabled:     Record them in refactor-circus/keen's audit log. On by
+    |                    default (STRETCH_AUDIT_ENABLED). With Laravel
+    |                    Pennant this is only the starting value of the
+    |                    `stretch.keen` flag, one for everyone.
+    | spotlight.enabled: Track them with refactor-circus/spotlight for
+    |                    signed-in users. On by default
+    |                    (STRETCH_SPOTLIGHT_ENABLED). With Pennant this is
+    |                    only the starting value of `stretch.spotlight`.
+    | spotlight.events:  The events to track, by class, and the name of each in
+    |                    your analytics. Only enums, numbers and booleans are
+    |                    stored, never text.
+    |
+    */
+    'audit' => [
+        'enabled' => filter_var(env('STRETCH_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'spotlight' => [
+        'enabled' => filter_var(env('STRETCH_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            ClusterChangedActionEvent::class => 'Search Cluster Changed',
+        ],
     ],
 ];

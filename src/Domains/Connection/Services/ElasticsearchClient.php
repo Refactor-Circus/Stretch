@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\Stretch\Domains\Connection\Services;
 
+use Closure;
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\Exception\ClientResponseException;
 use Elastic\Transport\Exception\NoNodeAvailableException;
@@ -11,7 +12,12 @@ use Error;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use RefactorCircus\Stretch\Domains\Connection\Contracts\ClientContract;
+use RefactorCircus\Stretch\Domains\Connection\Enums\ClusterOperation;
+use RefactorCircus\Stretch\Domains\Connection\Events\ClusterChangedActionEvent;
+use RefactorCircus\Stretch\Domains\Connection\Events\ClusterChangingActionEvent;
+use RefactorCircus\Stretch\Domains\Connection\Events\ClusterChangingFailedActionEvent;
 use RefactorCircus\Stretch\Exceptions\StretchException;
+use RefactorCircus\Stretch\Support\Suite;
 use Throwable;
 
 /**
@@ -108,11 +114,13 @@ class ElasticsearchClient implements ClientContract
 
     public function deleteByQuery(array $params): array
     {
-        try {
-            return $this->client->deleteByQuery($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Delete by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeleteByQuery, $this->named($params['index'] ?? null), function () use ($params): array {
+            try {
+                return $this->client->deleteByQuery($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Delete by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -214,16 +222,18 @@ class ElasticsearchClient implements ClientContract
      */
     public function createIndex(string $index, array $settings = []): array
     {
-        try {
-            $params = ['index' => $index];
-            if (! empty($settings)) {
-                $params['body'] = $settings;
-            }
+        return $this->changing(ClusterOperation::CreateIndex, $index, function () use ($index, $settings): array {
+            try {
+                $params = ['index' => $index];
+                if (! empty($settings)) {
+                    $params['body'] = $settings;
+                }
 
-            return $this->client->indices()->create($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to create index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+                return $this->client->indices()->create($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to create index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -236,11 +246,13 @@ class ElasticsearchClient implements ClientContract
      */
     public function deleteIndex(string $index): array
     {
-        try {
-            return $this->client->indices()->delete(['index' => $index])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeleteIndex, $index, function () use ($index): array {
+            try {
+                return $this->client->indices()->delete(['index' => $index])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete index '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -326,11 +338,13 @@ class ElasticsearchClient implements ClientContract
      */
     public function updateByQuery(array $params): array
     {
-        try {
-            return $this->client->updateByQuery($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Update by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::UpdateByQuery, $this->named($params['index'] ?? null), function () use ($params): array {
+            try {
+                return $this->client->updateByQuery($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Update by query failed: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -470,16 +484,18 @@ class ElasticsearchClient implements ClientContract
      */
     public function putSynonym(string $id, array $synonymsSet, array $options = []): array
     {
-        try {
-            $params = array_merge($options, [
-                'id' => $id,
-                'body' => ['synonyms_set' => $synonymsSet],
-            ]);
+        return $this->changing(ClusterOperation::PutSynonyms, $id, function () use ($id, $synonymsSet, $options): array {
+            try {
+                $params = array_merge($options, [
+                    'id' => $id,
+                    'body' => ['synonyms_set' => $synonymsSet],
+                ]);
 
-            return $this->client->synonyms()->putSynonym($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+                return $this->client->synonyms()->putSynonym($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -512,11 +528,13 @@ class ElasticsearchClient implements ClientContract
      */
     public function deleteSynonym(string $id): array
     {
-        try {
-            return $this->client->synonyms()->deleteSynonym(['id' => $id])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeleteSynonyms, $id, function () use ($id): array {
+            try {
+                return $this->client->synonyms()->deleteSynonym(['id' => $id])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete synonym set '{$id}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -549,17 +567,19 @@ class ElasticsearchClient implements ClientContract
      */
     public function putSynonymRule(string $setId, string $ruleId, array $rule, array $options = []): array
     {
-        try {
-            $params = array_merge($options, [
-                'set_id' => $setId,
-                'rule_id' => $ruleId,
-                'body' => $rule,
-            ]);
+        return $this->changing(ClusterOperation::PutSynonymRule, "{$setId}/{$ruleId}", function () use ($setId, $ruleId, $rule, $options): array {
+            try {
+                $params = array_merge($options, [
+                    'set_id' => $setId,
+                    'rule_id' => $ruleId,
+                    'body' => $rule,
+                ]);
 
-            return $this->client->synonyms()->putSynonymRule($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put synonym rule '{$ruleId}' in set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+                return $this->client->synonyms()->putSynonymRule($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put synonym rule '{$ruleId}' in set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -595,16 +615,18 @@ class ElasticsearchClient implements ClientContract
      */
     public function deleteSynonymRule(string $setId, string $ruleId, array $options = []): array
     {
-        try {
-            $params = array_merge($options, [
-                'set_id' => $setId,
-                'rule_id' => $ruleId,
-            ]);
+        return $this->changing(ClusterOperation::DeleteSynonymRule, "{$setId}/{$ruleId}", function () use ($setId, $ruleId, $options): array {
+            try {
+                $params = array_merge($options, [
+                    'set_id' => $setId,
+                    'rule_id' => $ruleId,
+                ]);
 
-            return $this->client->synonyms()->deleteSynonymRule($params)->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete synonym rule '{$ruleId}' from set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+                return $this->client->synonyms()->deleteSynonymRule($params)->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete synonym rule '{$ruleId}' from set '{$setId}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     // ── Ingest Pipelines ────────────────────────────────────
@@ -620,14 +642,16 @@ class ElasticsearchClient implements ClientContract
      */
     public function putIndexTemplate(string $name, array $body): array
     {
-        try {
-            return $this->client->indices()->putIndexTemplate([
-                'name' => $name,
-                'body' => $body,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::PutIndexTemplate, $name, function () use ($name, $body): array {
+            try {
+                return $this->client->indices()->putIndexTemplate([
+                    'name' => $name,
+                    'body' => $body,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -688,11 +712,13 @@ class ElasticsearchClient implements ClientContract
      */
     public function deleteIndexTemplate(string $name): array
     {
-        try {
-            return $this->client->indices()->deleteIndexTemplate(['name' => $name])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeleteIndexTemplate, $name, function () use ($name): array {
+            try {
+                return $this->client->indices()->deleteIndexTemplate(['name' => $name])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete index template '$name': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -706,14 +732,16 @@ class ElasticsearchClient implements ClientContract
      */
     public function putPipeline(string $id, array $body): array
     {
-        try {
-            return $this->client->ingest()->putPipeline([
-                'id' => $id,
-                'body' => $body,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::PutPipeline, $id, function () use ($id, $body): array {
+            try {
+                return $this->client->ingest()->putPipeline([
+                    'id' => $id,
+                    'body' => $body,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -743,11 +771,13 @@ class ElasticsearchClient implements ClientContract
      */
     public function deletePipeline(string $id): array
     {
-        try {
-            return $this->client->ingest()->deletePipeline(['id' => $id])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeletePipeline, $id, function () use ($id): array {
+            try {
+                return $this->client->ingest()->deletePipeline(['id' => $id])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete pipeline '$id': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     public function fieldCaps(string $index, array $fields): array
@@ -776,15 +806,17 @@ class ElasticsearchClient implements ClientContract
      */
     public function putInferenceEndpoint(string $inferenceId, string $taskType, array $body): array
     {
-        try {
-            return $this->client->inference()->put([
-                'inference_id' => $inferenceId,
-                'task_type' => $taskType,
-                'body' => $body,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::PutInferenceEndpoint, $inferenceId, function () use ($inferenceId, $taskType, $body): array {
+            try {
+                return $this->client->inference()->put([
+                    'inference_id' => $inferenceId,
+                    'task_type' => $taskType,
+                    'body' => $body,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -816,13 +848,15 @@ class ElasticsearchClient implements ClientContract
      */
     public function deleteInferenceEndpoint(string $inferenceId): array
     {
-        try {
-            return $this->client->inference()->delete([
-                'inference_id' => $inferenceId,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to delete inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::DeleteInferenceEndpoint, $inferenceId, function () use ($inferenceId): array {
+            try {
+                return $this->client->inference()->delete([
+                    'inference_id' => $inferenceId,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to delete inference endpoint '$inferenceId': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -890,14 +924,16 @@ class ElasticsearchClient implements ClientContract
      */
     public function putMapping(string $index, array $mapping): array
     {
-        try {
-            return $this->client->indices()->putMapping([
-                'index' => $index,
-                'body' => $mapping,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to put mapping for '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::PutMapping, $index, function () use ($index, $mapping): array {
+            try {
+                return $this->client->indices()->putMapping([
+                    'index' => $index,
+                    'body' => $mapping,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to put mapping for '{$index}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -912,19 +948,21 @@ class ElasticsearchClient implements ClientContract
      */
     public function reindex(string $source, string $dest, array $options = []): array
     {
-        try {
-            $body = [
-                'source' => ['index' => $source],
-                'dest' => ['index' => $dest],
-            ] + ($options['body_extras'] ?? []);
+        return $this->changing(ClusterOperation::Reindex, "{$source} > {$dest}", function () use ($source, $dest, $options): array {
+            try {
+                $body = [
+                    'source' => ['index' => $source],
+                    'dest' => ['index' => $dest],
+                ] + ($options['body_extras'] ?? []);
 
-            return $this->client->reindex([
-                'wait_for_completion' => $options['wait_for_completion'] ?? false,
-                'body' => $body,
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to reindex '{$source}' → '{$dest}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+                return $this->client->reindex([
+                    'wait_for_completion' => $options['wait_for_completion'] ?? false,
+                    'body' => $body,
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to reindex '{$source}' → '{$dest}': {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -937,13 +975,15 @@ class ElasticsearchClient implements ClientContract
      */
     public function updateAliases(array $actions): array
     {
-        try {
-            return $this->client->indices()->updateAliases([
-                'body' => ['actions' => $actions],
-            ])->asArray();
-        } catch (Exception $exception) {
-            throw new StretchException("Failed to update aliases: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
-        }
+        return $this->changing(ClusterOperation::UpdateAliases, $this->aliasesIn($actions), function () use ($actions): array {
+            try {
+                return $this->client->indices()->updateAliases([
+                    'body' => ['actions' => $actions],
+                ])->asArray();
+            } catch (Exception $exception) {
+                throw new StretchException("Failed to update aliases: {$this->reason($exception)}", (int) $exception->getCode(), $exception);
+            }
+        });
     }
 
     /**
@@ -1138,5 +1178,54 @@ class ElasticsearchClient implements ClientContract
         }
 
         return $exception->getMessage();
+    }
+
+    /**
+     * Change the cluster, telling the suite's packages about it (see
+     * `Suite`): a starting event, then a finished or a failed one.
+     *
+     * @param  Closure(): array  $change
+     */
+    private function changing(ClusterOperation $operation, string $target, Closure $change): array
+    {
+        if (! Suite::announces()) {
+            return $change();
+        }
+
+        ClusterChangingActionEvent::dispatch($operation, $operation->value, $target);
+
+        try {
+            $response = $change();
+        } catch (Throwable $exception) {
+            ClusterChangingFailedActionEvent::dispatch($exception, $operation, $operation->value, $target);
+
+            throw $exception;
+        }
+
+        ClusterChangedActionEvent::dispatch($operation, $operation->value, $target);
+
+        return $response;
+    }
+
+    private function named(mixed $index): string
+    {
+        return implode(',', array_filter((array) $index, is_string(...)));
+    }
+
+    /**
+     * The aliases a list of `add`, `remove` and `remove_index` actions is about.
+     */
+    private function aliasesIn(array $actions): string
+    {
+        $names = [];
+
+        foreach ($actions as $action) {
+            foreach ((array) $action as $change) {
+                $change = (array) $change;
+                $names[] = $this->named($change['alias'] ?? $change['aliases'] ?? $change['index'] ?? null);
+            }
+        }
+
+        return implode(',', array_unique(array_filter($names)));
     }
 }
