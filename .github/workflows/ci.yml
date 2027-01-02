@@ -36,6 +36,12 @@ jobs:
       - name: Select Laravel ${{ matrix.laravel }}
         run: composer require --dev "orchestra/testbench:${{ matrix.testbench }}" --no-update --no-interaction
 
+      # Keen and Keystone need PHP 8.5 and Laravel 13. Stretch works without
+      # them, so the other jobs test it that way.
+      - name: Leave Keen and Keystone out
+        if: matrix.php != '8.5' || matrix.laravel != '13'
+        run: composer remove --dev refactor-circus/keen refactor-circus/keystone --no-update --no-interaction
+
       - name: Install dependencies
         uses: ramsey/composer-install@v3
 

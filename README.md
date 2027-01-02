@@ -84,6 +84,17 @@ $results = Stretch::index('orders')
 | [Pagination](docs/pagination.md) | ElasticPaginator, deep paging with search_after + point-in-time, Scroll API |
 | [Synonyms](docs/synonyms.md) | Manage synonym sets and rules via the Synonyms API |
 
+## Auditing and analytics
+
+With [Keystone](https://github.com/Refactor-Circus/Keystone) 4.1 or later installed, each change to the cluster fires action events: to its indexes, mappings, aliases, templates, pipelines, synonyms and inference endpoints, a reindex, and an update or delete by query. Searches and single or bulk document writes fire none. They are `ClusterChangingActionEvent`, then `ClusterChangedActionEvent` or `ClusterChangingFailedActionEvent`, with the operation and the name of what it was done to, never a body. An exception still reaches the caller. Stretch does not require Keystone: without it no event is fired.
+
+| Flag | Config switch in `config/stretch.php` | Default | What it covers |
+|---|---|---|---|
+| `stretch.keen` | `audit.enabled` (`STRETCH_AUDIT_ENABLED`) | on | [Keen](https://github.com/Refactor-Circus/Keen) recording them in its audit log. One value for everyone |
+| `stretch.spotlight` | `spotlight.enabled` (`STRETCH_SPOTLIGHT_ENABLED`) | on | [Spotlight](https://github.com/Refactor-Circus/Spotlight) tracking the events in `spotlight.events`, for signed-in users |
+
+With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides and the config switch is only its starting value. Without it the config switch decides. Each does nothing until the package it is for is installed.
+
 ## Testing
 
 ```bash

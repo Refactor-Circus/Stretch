@@ -39,7 +39,13 @@
         "phpstan/phpstan-deprecation-rules": "^2.0.5",
         "phpstan/phpstan-mockery": "^2.0",
         "phpstan/phpstan-phpunit": "^2.1.1",
+        "refactor-circus/keen": "^4.1",
+        "refactor-circus/keystone": "^4.1",
         "spatie/laravel-ray": "^1.43.9"
+    },
+    "suggest": {
+        "refactor-circus/keen": "Audit what the package does (needs Keystone 4.1)",
+        "refactor-circus/spotlight": "Track what the package does in your analytics (needs Keystone 4.1)"
     },
     "autoload": {
         "psr-4": {
@@ -110,5 +116,14 @@
     },
     "minimum-stability": "dev",
     "prefer-stable": true,
-    "repositories": []
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Keen.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/Refactor-Circus/Keystone.git"
+        }
+    ]
 }

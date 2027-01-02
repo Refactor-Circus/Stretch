@@ -15,3 +15,12 @@ parameters:
         -
             message: '#Call to an undefined method .*::definitelyNotAMethod\(\)#'
             path: tests/Unit/CacheableTest.php
+        # Keystone needs PHP 8.5 and its Package class uses newer syntax than
+        # the floor above, so PHPStan cannot read it here. Support\Suite only
+        # names it where Keystone is installed.
+        -
+            message: '#unknown class RefactorCircus\\Keystone\\Packages\\Package\.$#'
+            identifier: class.notFound
+            paths:
+                - src/Support/Suite.php
+                - tests/Feature/SuiteTest.php
